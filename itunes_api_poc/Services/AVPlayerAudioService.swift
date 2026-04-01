@@ -7,6 +7,7 @@ import AVFoundation
 import Observation
 
 @Observable
+@MainActor
 final class AVPlayerAudioService: AudioServiceProtocol {
 
     private(set) var isPlaying: Bool = false
@@ -20,11 +21,7 @@ final class AVPlayerAudioService: AudioServiceProtocol {
     private var statusObservation: NSKeyValueObservation?
 
     init() {
-        addPeriodicTimeObserver()
-    }
-
-    deinit {
-        removeObservers()
+        setupPeriodicTimeObserver()
     }
 
     // MARK: - AudioServiceProtocol
@@ -35,7 +32,7 @@ final class AVPlayerAudioService: AudioServiceProtocol {
         let item = AVPlayerItem(url: url)
         player.replaceCurrentItem(with: item)
 
-        observeItemDuration(item)
+        observeItemStatus(item)
         observePlaybackEnd()
 
         player.play()
@@ -64,18 +61,18 @@ final class AVPlayerAudioService: AudioServiceProtocol {
         isPlaying = false
         currentTime = 0
         duration = 0
-        removeItemObservers()
+        clearItemObservers()
     }
 
     // MARK: - Observers
 
-    private func addPeriodicTimeObserver() {
+    private func setupPeriodicTimeObserver() {
         let interval = CMTime(seconds: 0.25, preferredTimescale: 600)
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: interval,
             queue: .main
         ) { [weak self] cmTime in
-            MainActor.assumeIsolated {
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 let seconds = cmTime.seconds
                 if seconds.isFinite {
@@ -85,9 +82,9 @@ final class AVPlayerAudioService: AudioServiceProtocol {
         }
     }
 
-    private func observeItemDuration(_ item: AVPlayerItem) {
+    private func observeItemStatus(_ item: AVPlayerItem) {
         statusObservation = item.observe(\.status, options: [.new]) { [weak self] item, _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 if item.status == .readyToPlay {
                     let seconds = item.duration.seconds
@@ -105,7 +102,7 @@ final class AVPlayerAudioService: AudioServiceProtocol {
             object: player.currentItem,
             queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
+            Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.isPlaying = false
                 self.seek(to: 0)
@@ -114,7 +111,7 @@ final class AVPlayerAudioService: AudioServiceProtocol {
         }
     }
 
-    private func removeItemObservers() {
+    private func clearItemObservers() {
         statusObservation?.invalidate()
         statusObservation = nil
 
@@ -122,13 +119,5 @@ final class AVPlayerAudioService: AudioServiceProtocol {
             NotificationCenter.default.removeObserver(endObserver)
             self.endObserver = nil
         }
-    }
-
-    private func removeObservers() {
-        if let timeObserver {
-            player.removeTimeObserver(timeObserver)
-            self.timeObserver = nil
-        }
-        removeItemObservers()
     }
 }

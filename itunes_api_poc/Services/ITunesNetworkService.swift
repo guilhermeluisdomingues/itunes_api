@@ -8,11 +8,9 @@ import Foundation
 struct ITunesNetworkService: NetworkServiceProtocol {
 
     private let session: URLSession
-    private let decoder: JSONDecoder
 
     init(session: URLSession = .shared) {
         self.session = session
-        self.decoder = JSONDecoder()
     }
 
     // MARK: - NetworkServiceProtocol
@@ -83,7 +81,7 @@ struct ITunesNetworkService: NetworkServiceProtocol {
         }
 
         do {
-            return try decoder.decode(SearchResponse.self, from: data)
+            return try JSONDecoder().decode(SearchResponse.self, from: data)
         } catch {
             throw NetworkError.decodingFailed
         }

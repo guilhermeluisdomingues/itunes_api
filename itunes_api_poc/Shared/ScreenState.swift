@@ -5,7 +5,7 @@
 
 import Foundation
 
-enum ScreenState<T> {
+enum ScreenState<T: Sendable>: Sendable {
     case loading
     case loaded(T)
     case empty

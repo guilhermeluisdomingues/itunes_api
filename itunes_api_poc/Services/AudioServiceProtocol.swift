@@ -5,6 +5,7 @@
 
 import Foundation
 
+@MainActor
 protocol AudioServiceProtocol: AnyObject {
     var isPlaying: Bool { get }
     var currentTime: TimeInterval { get }

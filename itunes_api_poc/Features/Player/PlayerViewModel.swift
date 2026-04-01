@@ -6,6 +6,7 @@
 import Foundation
 
 @Observable
+@MainActor
 final class PlayerViewModel {
     var song: SongDisplayItem
     var isPlaying: Bool = false

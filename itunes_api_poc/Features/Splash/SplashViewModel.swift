@@ -6,6 +6,7 @@
 import Foundation
 
 @Observable
+@MainActor
 final class SplashViewModel {
     var isReady: Bool = false
 

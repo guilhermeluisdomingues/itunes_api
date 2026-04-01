@@ -6,6 +6,7 @@
 import Foundation
 
 @Observable
+@MainActor
 final class AlbumViewModel {
     var state: ScreenState<AlbumDisplayItem> = .loading
 

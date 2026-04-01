@@ -5,7 +5,7 @@
 
 import Foundation
 
-struct SongDisplayItem: Identifiable, Hashable {
+struct SongDisplayItem: Identifiable, Hashable, Sendable {
     let id: String
     let trackName: String
     let artistName: String
@@ -20,7 +20,7 @@ struct SongDisplayItem: Identifiable, Hashable {
     }
 }
 
-struct AlbumDisplayItem {
+struct AlbumDisplayItem: Sendable {
     let albumName: String
     let artistName: String
     let artworkURL: URL?

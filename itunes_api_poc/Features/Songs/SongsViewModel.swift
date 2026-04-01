@@ -6,6 +6,7 @@
 import Foundation
 
 @Observable
+@MainActor
 final class SongsViewModel {
     var state: ScreenState<[SongDisplayItem]> = .empty
     var searchText: String = ""

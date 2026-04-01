@@ -82,6 +82,9 @@ struct CachedAsyncImage<Placeholder: View>: View {
 }
 
 // MARK: - Two-tier image cache (memory + disk)
+// @unchecked Sendable justification: NSCache is thread-safe internally.
+// Disk I/O uses atomic writes and reads from the Caches directory.
+// The singleton is immutable after init (diskCacheURL is let, memoryCache is let).
 
 final class ImageCache: @unchecked Sendable {
     static let shared = ImageCache()

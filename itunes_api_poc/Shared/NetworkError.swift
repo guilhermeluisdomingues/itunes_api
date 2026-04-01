@@ -5,7 +5,7 @@
 
 import Foundation
 
-enum NetworkError: Error, Equatable {
+enum NetworkError: Error, Equatable, Sendable {
     case invalidURL
     case requestFailed(statusCode: Int)
     case decodingFailed

@@ -5,12 +5,12 @@
 
 import Foundation
 
-struct SearchResponse: Codable, Equatable {
+struct SearchResponse: Codable, Equatable, Sendable {
     let resultCount: Int
     let results: [SongDTO]
 }
 
-struct SongDTO: Codable, Equatable {
+struct SongDTO: Codable, Equatable, Sendable {
     let trackId: Int
     let trackName: String
     let artistName: String
