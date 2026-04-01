@@ -11,7 +11,7 @@ import SwiftUI
 struct itunes_api_pocApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            AppFlow()
         }
     }
 }
