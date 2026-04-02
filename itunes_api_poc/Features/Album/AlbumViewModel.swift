@@ -14,7 +14,7 @@ final class AlbumViewModel {
     private let networkService: NetworkServiceProtocol
     private let cacheService: CacheServiceProtocol
 
-    init(collectionId: Int, networkService: NetworkServiceProtocol, cacheService: CacheServiceProtocol) {
+    init(collectionId: Int, networkService: NetworkServiceProtocol = ITunesNetworkService(), cacheService: CacheServiceProtocol = SwiftDataCacheService.shared) {
         self.collectionId = collectionId
         self.networkService = networkService
         self.cacheService = cacheService

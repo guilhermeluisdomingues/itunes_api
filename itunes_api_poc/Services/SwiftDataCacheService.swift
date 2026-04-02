@@ -17,6 +17,18 @@ protocol CacheServiceProtocol: Sendable {
 @ModelActor
 actor SwiftDataCacheService: CacheServiceProtocol {
 
+    static let shared: SwiftDataCacheService = {
+        return SwiftDataCacheService(modelContainer: SwiftDataCacheService.modelContainer)
+    }()
+
+    static let modelContainer: ModelContainer = {
+        do {
+            return try ModelContainer(for: CachedSong.self)
+        } catch {
+            fatalError("Failed to create ModelContainer: \(error)")
+        }
+    }()
+
     func saveSongs(_ songs: [SongDTO], for query: String) async throws {
         for dto in songs {
             let trackId = dto.trackId

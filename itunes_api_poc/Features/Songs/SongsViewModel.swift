@@ -22,7 +22,7 @@ final class SongsViewModel {
     private(set) var hasMorePages: Bool = true
     private let pageSize: Int = 20
 
-    init(networkService: NetworkServiceProtocol, cacheService: CacheServiceProtocol) {
+    init(networkService: NetworkServiceProtocol = ITunesNetworkService(), cacheService: CacheServiceProtocol = SwiftDataCacheService.shared) {
         self.networkService = networkService
         self.cacheService = cacheService
     }

@@ -23,8 +23,8 @@ final class PlayerViewModel {
     init(
         song: SongDisplayItem,
         playlist: [SongDisplayItem],
-        audioService: AudioServiceProtocol,
-        cacheService: CacheServiceProtocol,
+        audioService: AudioServiceProtocol = AVPlayerAudioService.shared,
+        cacheService: CacheServiceProtocol = SwiftDataCacheService.shared,
         autoAdvance: Bool = false
     ) {
         self.song = song

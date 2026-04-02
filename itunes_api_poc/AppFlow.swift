@@ -8,26 +8,11 @@ import SwiftData
 
 struct AppFlow: View {
 
-    private let modelContainer: ModelContainer
-    private let networkService: ITunesNetworkService
-    private let cacheService: SwiftDataCacheService
-    private let audioService: AVPlayerAudioService
-
     @State private var path = NavigationPath()
     @State private var songsViewModel: SongsViewModel
 
-    init(modelContainer: ModelContainer, preloadedSongs: [SongDisplayItem]) {
-        self.modelContainer = modelContainer
-
-        let network = ITunesNetworkService()
-        let cache = SwiftDataCacheService(modelContainer: modelContainer)
-        let audio = AVPlayerAudioService()
-
-        self.networkService = network
-        self.cacheService = cache
-        self.audioService = audio
-
-        let songsVM = SongsViewModel(networkService: network, cacheService: cache)
+    init(preloadedSongs: [SongDisplayItem]) {
+        let songsVM = SongsViewModel()
         songsVM.recentlyPlayed = preloadedSongs
         self._songsViewModel = State(initialValue: songsVM)
     }
@@ -44,18 +29,12 @@ struct AppFlow: View {
                         PlayerView(viewModel: PlayerViewModel(
                             song: song,
                             playlist: playlist,
-                            audioService: audioService,
-                            cacheService: cacheService,
                             autoAdvance: autoAdvance
                         ))
 
                     case .album(let collectionId):
                         AlbumView(
-                            viewModel: AlbumViewModel(
-                                collectionId: collectionId,
-                                networkService: networkService,
-                                cacheService: cacheService
-                            ),
+                            viewModel: AlbumViewModel(collectionId: collectionId),
                             path: $path
                         )
                     }
@@ -67,7 +46,7 @@ struct AppFlow: View {
         .environment(\.openAlbum, OpenAlbumAction { collectionId in
             path.append(AppRoute.album(collectionId: collectionId))
         })
-        .modelContainer(modelContainer)
+        .modelContainer(SwiftDataCacheService.modelContainer)
         .preferredColorScheme(.dark)
     }
 }

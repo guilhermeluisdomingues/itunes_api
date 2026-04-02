@@ -23,6 +23,8 @@ protocol AudioServiceProtocol: AnyObject {
 @MainActor
 final class AVPlayerAudioService: AudioServiceProtocol {
 
+    static let shared = AVPlayerAudioService()
+
     private(set) var isPlaying: Bool = false
     private(set) var currentTime: TimeInterval = 0
     private(set) var duration: TimeInterval = 0
