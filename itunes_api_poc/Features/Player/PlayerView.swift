@@ -9,6 +9,7 @@ import Combine
 struct PlayerView: View {
     @State var viewModel: PlayerViewModel
     @Environment(\.openAlbum) private var openAlbum
+    @State private var showMoreOptions: Bool = false
 
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
@@ -64,17 +65,19 @@ struct PlayerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button {
-                        openAlbum(collectionId: viewModel.song.collectionId)
-                    } label: {
-                        Label("View Album", systemImage: "square.stack")
-                    }
+                Button {
+                    showMoreOptions = true
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.title3)
                 }
                 .accessibilityLabel("More options")
+            }
+        }
+        .sheet(isPresented: $showMoreOptions) {
+            MoreOptionsSheet(song: viewModel.song) { collectionId in
+                showMoreOptions = false
+                openAlbum(collectionId: collectionId)
             }
         }
         .onReceive(timer) { _ in

@@ -16,7 +16,7 @@ struct SplashView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background {
                 LinearGradient(
-                    colors: [Color.splashBlue, .black],
+                    colors: [Color.splashBlue.opacity(0.4), .black],
                     startPoint: .topTrailing,
                     endPoint: .bottomLeading
                 )
