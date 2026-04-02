@@ -35,7 +35,7 @@ final class AVPlayerAudioService: AudioServiceProtocol {
     private var endObserver: NSObjectProtocol?
     private var statusObservation: NSKeyValueObservation?
 
-    init() {
+    private init() {
         setupPeriodicTimeObserver()
     }
 
