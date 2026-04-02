@@ -76,6 +76,24 @@ struct SongsViewModelTests {
         }
     }
 
+    @Test func search_setsHasSearchedFlag() async {
+        let network = MockNetworkService()
+        let cache = MockCacheService()
+        network.searchResult = .success(TestData.makeSearchResponse(count: 3))
+
+        let vm = SongsViewModel(networkService: network, cacheService: cache)
+        #expect(vm.hasSearched == false)
+
+        vm.searchText = "test"
+        await vm.search()
+        #expect(vm.hasSearched == true)
+
+        // Clearing search resets the flag
+        vm.searchText = ""
+        await vm.search()
+        #expect(vm.hasSearched == false)
+    }
+
     // MARK: - Pagination
 
     @Test func loadNextPage_incrementsOffset() async {
