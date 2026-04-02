@@ -144,7 +144,7 @@ struct SongsView: View {
             ForEach(songs) { song in
                 songRow(song)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 16))
                     .onAppear {
                         triggerPaginationIfNeeded(song: song, in: songs)
                     }
@@ -161,16 +161,16 @@ struct SongsView: View {
     // MARK: - Song Row
 
     private func songRow(_ song: SongDisplayItem, autoAdvance: Bool = false) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 16) {
             Button {
                 openPlayer(song: song, playlist: currentPlaylist, autoAdvance: autoAdvance)
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 16) {
                     CachedAsyncImage(url: song.artworkURL) {
                         Image(systemName: "music.note")
                             .font(.title2).foregroundStyle(.secondary)
                     }
-                    .frame(width: 50, height: 50)
+                    .frame(width: 52, height: 52)
                     .clipShape(RoundedRectangle(cornerRadius: 6))
                     .accessibilityHidden(true)
 
@@ -192,12 +192,13 @@ struct SongsView: View {
             } label: {
                 Image(systemName: "ellipsis")
                     .font(.body).foregroundStyle(.secondary)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 36, height: 36)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("More options for \(song.trackName)")
         }
+        .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(song.trackName) by \(song.artistName)")
     }
@@ -209,7 +210,7 @@ struct SongsView: View {
             ForEach(viewModel.recentlyPlayed) { song in
                 songRow(song, autoAdvance: true)
                     .listRowSeparator(.hidden)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                    .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 16))
             }
         }
     }
