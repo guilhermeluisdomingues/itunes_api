@@ -36,7 +36,7 @@ struct AlbumViewModelTests {
         network.lookupResult = .failure(NetworkError.noConnection)
 
         let cachedSongs = TestData.makePlaylist(count: 3)
-        await cache.setAlbumSongs(collectionId: 100, songs: cachedSongs)
+        cache.setAlbumSongs(collectionId: 100, songs: cachedSongs)
 
         let vm = AlbumViewModel(collectionId: 100, networkService: network, cacheService: cache)
         await vm.loadAlbum()

@@ -6,7 +6,8 @@
 import Foundation
 @testable import itunes_api_poc
 
-actor MockCacheService: CacheServiceProtocol {
+@MainActor
+final class MockCacheService: CacheServiceProtocol, @unchecked Sendable {
     var savedSongs: [SongDTO] = []
     var cachedSongs: [String: [SongDisplayItem]] = [:]
     var albumSongs: [Int: [SongDisplayItem]] = [:]

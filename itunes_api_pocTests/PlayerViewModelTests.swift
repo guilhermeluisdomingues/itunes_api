@@ -22,7 +22,7 @@ struct PlayerViewModelTests {
 
         #expect(audio.playCallCount == 1)
         #expect(vm.isPlaying == true)
-        let recent = await cache.recentlyPlayed
+        let recent = cache.recentlyPlayed
         #expect(recent.count == 1)
     }
 
