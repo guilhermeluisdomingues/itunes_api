@@ -6,6 +6,14 @@
 import Foundation
 import SwiftData
 
+protocol CacheServiceProtocol: Sendable {
+    func saveSongs(_ songs: [SongDTO], for query: String) async throws
+    func fetchCachedSongs(for query: String) async throws -> [SongDisplayItem]
+    func fetchAlbumSongs(collectionId: Int) async throws -> [SongDisplayItem]
+    func addToRecentlyPlayed(_ song: SongDisplayItem) async throws
+    func fetchRecentlyPlayed() async throws -> [SongDisplayItem]
+}
+
 @ModelActor
 actor SwiftDataCacheService: CacheServiceProtocol {
 
@@ -81,7 +89,7 @@ actor SwiftDataCacheService: CacheServiceProtocol {
 
     func fetchRecentlyPlayed() async throws -> [SongDisplayItem] {
         let predicate = #Predicate<CachedSong> { $0.lastPlayedAt != nil }
-        var descriptor = FetchDescriptor<CachedSong>(
+        let descriptor = FetchDescriptor<CachedSong>(
             predicate: predicate,
             sortBy: [SortDescriptor(\.lastPlayedAt, order: .reverse)]
         )
