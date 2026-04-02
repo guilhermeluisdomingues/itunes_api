@@ -38,8 +38,8 @@ struct PlayerView: View {
                     Button {
                         viewModel.isRepeatEnabled.toggle()
                     } label: {
-                        Image(systemName: viewModel.isRepeatEnabled ? "repeat.1" : "repeat")
-                            .font(.body)
+                        Image("ic-play-on-repeat")
+                            .renderingMode(.template)
                             .foregroundStyle(viewModel.isRepeatEnabled ? .yellow : .secondary)
                     }
                     .accessibilityLabel(viewModel.isRepeatEnabled ? "Repeat one" : "Repeat off")

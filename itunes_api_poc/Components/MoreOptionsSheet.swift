@@ -33,10 +33,15 @@ struct MoreOptionsSheet: View {
                 dismiss()
                 onViewAlbum(song.collectionId)
             } label: {
-                Label("View album", systemImage: "square.stack")
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
+                HStack {
+                    Image("ic-setlist")
+                        .renderingMode(.template)
+                    Text("View album")
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("View album for \(song.albumName)")

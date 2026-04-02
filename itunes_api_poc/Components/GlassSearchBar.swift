@@ -8,6 +8,7 @@ import SwiftUI
 struct GlassSearchBar: View {
     @Binding var text: String
     var placeholder: String = "Search"
+    var isFocused: FocusState<Bool>.Binding
     var onSubmit: () -> Void = {}
 
     var body: some View {
@@ -16,6 +17,7 @@ struct GlassSearchBar: View {
                 .foregroundStyle(.secondary)
 
             TextField(placeholder, text: $text)
+                .focused(isFocused)
                 .submitLabel(.search)
                 .autocorrectionDisabled()
                 .textInputAutocapitalization(.never)

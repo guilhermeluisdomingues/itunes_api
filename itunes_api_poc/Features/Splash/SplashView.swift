@@ -6,30 +6,25 @@
 import SwiftUI
 
 struct SplashView: View {
-    @State var viewModel: SplashViewModel
+    let cacheService: CacheServiceProtocol
+    let onComplete: ([SongDisplayItem]) -> Void
 
     var body: some View {
-        VStack(spacing: 24) {
-            Spacer()
-
-            Image(systemName: "music.note.list")
-                .font(.system(size: 64))
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-
-            Text("iTunes Search")
-                .font(.largeTitle)
-                .fontWeight(.bold)
-
-            ProgressView("Loading…")
-                .controlSize(.regular)
-
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 0))
-        .task {
-            await viewModel.initialize()
-        }
+        Image("MusicNote")
+            .frame(width: 64, height: 64)
+            .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background {
+                LinearGradient(
+                    colors: [Color.splashBlue, .black],
+                    startPoint: .topTrailing,
+                    endPoint: .bottomLeading
+                )
+            }
+            .ignoresSafeArea()
+            .task {
+                let songs = (try? await cacheService.fetchRecentlyPlayed()) ?? []
+                onComplete(songs)
+            }
     }
 }

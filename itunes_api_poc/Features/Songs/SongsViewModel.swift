@@ -14,6 +14,7 @@ final class SongsViewModel {
     var isLoadingMore: Bool = false
     var selectedSongForOptions: SongDisplayItem? = nil
     var isSearchBarVisible: Bool = true
+    var hasSearched: Bool = false
 
     private let networkService: NetworkServiceProtocol
     private let cacheService: CacheServiceProtocol
@@ -30,11 +31,13 @@ final class SongsViewModel {
         let trimmed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
 
         guard !trimmed.isEmpty else {
+            hasSearched = false
             await loadRecentlyPlayed()
             state = .empty
             return
         }
 
+        hasSearched = true
         currentOffset = 0
         hasMorePages = true
         state = .loading
@@ -124,12 +127,17 @@ final class SongsViewModel {
         currentOffset = 0
         hasMorePages = true
 
+        // Keep existing results visible during refresh — no .loading state
         do {
-            let response = try await networkService.searchSongs(
+            async let minimumDelay: () = Task.sleep(for: .milliseconds(600))
+            async let networkFetch = networkService.searchSongs(
                 term: trimmed,
                 limit: pageSize,
                 offset: currentOffset
             )
+
+            let response = try await networkFetch
+            _ = try? await minimumDelay
 
             let items = response.results.map { $0.toDisplayItem() }
 

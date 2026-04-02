@@ -10,23 +10,47 @@ struct SongsView: View {
     @Binding var path: NavigationPath
     @Environment(\.openPlayer) private var openPlayer
     @Environment(\.openAlbum) private var openAlbum
+    @State private var isSearchBarVisible: Bool = true
+    @FocusState private var isSearchFocused: Bool
 
     var body: some View {
-        List {
-            // Liquid Glass search bar as first row
-            Section {
-                searchField
-            }
-            .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-            .listRowSeparator(.hidden)
+        ScrollViewReader { scrollProxy in
+            List {
+                // Liquid Glass search bar as first row
+                Section {
+                    searchField
+                }
+                .id("searchBar")
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                .listRowSeparator(.hidden)
 
-            // Main content
-            contentSection
-        }
-        .listStyle(.plain)
-        .scrollDismissesKeyboard(.interactively)
-        .navigationTitle("Songs")
+                // Main content
+                contentSection
+            }
+            .listStyle(.plain)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y > 50
+            } action: { _, scrolledPastSearch in
+                isSearchBarVisible = !scrolledPastSearch
+            }
+            .navigationTitle("Songs")
+            .toolbar {
+                if !isSearchBarVisible {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            withAnimation {
+                                scrollProxy.scrollTo("searchBar", anchor: .top)
+                            }
+                            isSearchFocused = true
+                        } label: {
+                            Image(systemName: "magnifyingglass")
+                        }
+                        .accessibilityLabel("Search")
+                    }
+                }
+            }
         .refreshable {
             await viewModel.refresh()
         }
@@ -56,17 +80,19 @@ struct SongsView: View {
             if trimmed.isEmpty && !oldValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 // Search was cleared — reload recently played
                 Task {
+                    viewModel.hasSearched = false
                     await viewModel.loadRecentlyPlayed()
                     viewModel.state = .empty
                 }
             }
         }
+        } // ScrollViewReader
     }
 
     // MARK: - Liquid Glass Search Field
 
     private var searchField: some View {
-        GlassSearchBar(text: $viewModel.searchText, placeholder: "Search") {
+        GlassSearchBar(text: $viewModel.searchText, placeholder: "Search", isFocused: $isSearchFocused) {
             Task { await viewModel.search() }
         }
     }
@@ -89,7 +115,12 @@ struct SongsView: View {
             songsSection(songs)
 
         case .empty:
-            if !viewModel.recentlyPlayed.isEmpty {
+            if viewModel.hasSearched {
+                Section {
+                    emptyStateView
+                }
+                .listRowSeparator(.hidden)
+            } else if !viewModel.recentlyPlayed.isEmpty {
                 recentlyPlayedSection
             } else {
                 Section {
@@ -186,22 +217,26 @@ struct SongsView: View {
     // MARK: - Empty State
 
     private var emptyStateView: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "magnifyingglass")
+        let hasSearched = viewModel.hasSearched
+
+        return VStack(spacing: 16) {
+            Image(systemName: hasSearched ? "magnifyingglass" : "music.note.list")
                 .font(.system(size: 48))
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
 
-            Text("No songs found")
+            Text(hasSearched ? "No results found" : "Search for songs")
                 .font(.title3).fontWeight(.medium)
 
-            Text("Try a different search term.")
+            Text(hasSearched ? "Try a different search term." : "Use the search bar to find songs and start listening.")
                 .font(.subheadline).foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
+        .padding(.horizontal, 32)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("No songs found. Try a different search term.")
+        .accessibilityLabel(hasSearched ? "No results found. Try a different search term." : "Search for songs to get started.")
     }
 
     // MARK: - Error State
