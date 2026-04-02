@@ -1,6 +1,6 @@
 # iTunes Search App
 
-An iOS app built with Swift 6 and SwiftUI that lets users search the Apple iTunes Search API for songs, browse results with pagination, play song previews, and view album track listings.
+An iOS app that searches the Apple iTunes API for songs, plays previews, and browses album track listings.
 
 ## Requirements
 
@@ -8,102 +8,88 @@ An iOS app built with Swift 6 and SwiftUI that lets users search the Apple iTune
 - iOS 26 SDK
 - Swift 6
 
-## Running the App
+## Running
 
-1. Open `itunes_api_poc.xcodeproj` in Xcode
+1. Open `itunes_api_poc.xcodeproj`
 2. Select an iOS 26 simulator or device
-3. Build and run (⌘R)
+3. ⌘R
 
-## Running Tests
+## Tests
 
-1. Open `itunes_api_poc.xcodeproj` in Xcode
-2. Add a test target if not present: File → New → Target → Unit Testing Bundle (name: `itunes_api_pocTests`)
-3. Add all files from the `itunes_api_pocTests/` directory to the test target
-4. Run tests with ⌘U
+1. Select the `itunes_api_pocTests` scheme
+2. ⌘U
 
-Tests use Swift Testing framework (`@Test`, `#expect`) with mock implementations of all service protocols.
+Tests use Swift Testing (`@Test`, `#expect`) with mock implementations of all service protocols.
 
 ## Architecture
 
-- **MVVM** with `@Observable` ViewModels isolated to `@MainActor`
-- **SwiftData** for offline-first caching via `@ModelActor`
-- **Protocol-based networking** — `NetworkServiceProtocol` abstracts API calls, replaceable without affecting other layers
-- **AVPlayer** for audio preview playback
-- **Feature-based folder structure**
-- **Swift 6 data-race safety** — explicit `Sendable` conformances, `@MainActor` isolation, no `@unchecked Sendable` without justification
+MVVM with `@Observable` ViewModels, all isolated to `@MainActor`. Feature-based folder structure.
+
+Services use protocol abstraction — `NetworkServiceProtocol`, `CacheServiceProtocol`, `AudioServiceProtocol` — so implementations are replaceable and testable via mocks.
+
+`AppFlow` is a navigation coordinator, not a screen. It owns the `NavigationPath` and routes between features. No ViewModel — it's infrastructure, not business logic.
+
+## Screens
+
+- **Splash** — preloads cached recently played songs, transitions to Songs screen
+- **Songs** — search with pagination, recently played list, pull-to-refresh, custom Liquid Glass search bar
+- **Player** — play/pause, seek, skip forward/backward, repeat, auto-advance (album and recently played playlists)
+- **Album** — track listing with tap-to-play, high-res artwork
+- **More Options** — compact bottom sheet with "View Album" action
+
+## Key Decisions
+
+**Swift 6 strict concurrency**: All `@Observable` classes use `@MainActor`. All value types crossing isolation boundaries conform to `Sendable`. `AVPlayerAudioService` uses `Task { @MainActor in }` for KVO and notification callbacks instead of `MainActor.assumeIsolated`.
+
+**Singleton services**: `SwiftDataCacheService.shared` and `AVPlayerAudioService.shared` are singletons. The cache needs a shared `ModelContainer`; the audio service needs a single `AVPlayer` instance. `ITunesNetworkService` is stateless — created locally per ViewModel, no singleton needed.
+
+**`@ModelActor` for SwiftData**: All cache operations run on a dedicated actor. Methods return `Sendable` structs (`SongDisplayItem`), never `@Model` objects, to avoid data races.
+
+**No `SplashViewModel`**: The splash screen is simple enough that the view handles the cache fetch directly via `.task` and calls back to the app when done. No ViewModel overhead for a single async call.
+
+**No `AppFlowViewModel`**: AppFlow is a navigation coordinator with no business logic. Adding a ViewModel would be a wrapper around `NavigationPath` with no real benefit.
+
+**Custom search bar over `.searchable`**: iOS 26 defaults `.searchable` to the bottom of the screen. We use a custom `GlassSearchBar` component with Liquid Glass styling, placed as a list row that scrolls with content. A magnifier toolbar button appears when scrolled away.
+
+**Image caching**: Two-tier cache (in-memory `NSCache` + disk in Caches directory). `AsyncImage` doesn't cache, so `CachedAsyncImage` loads from disk synchronously on appear for instant display. High-res artwork (600x600) for player and album header, 100x100 for list thumbnails.
+
+**Playlist behavior**: No wrap-around — skip buttons disable at boundaries. Auto-advance (play next song automatically) is enabled for album and recently played playlists, disabled for search results.
+
+**Offline-first**: Search results are cached by query in SwiftData. Recently played songs persist across launches. Album view falls back to cached songs on network failure.
 
 ## Project Structure
 
 ```
 itunes_api_poc/
-├── itunes_api_pocApp.swift       # App entry point
-├── AppFlow.swift                 # Navigation, service creation, routing
-├── AppRoute.swift                # Route enum (Sendable, Hashable)
+├── itunes_api_pocApp.swift
+├── AppFlow.swift
+├── AppRoute.swift
 ├── Features/
-│   ├── Splash/                   # Launch screen + cache preload
-│   ├── Songs/                    # Search, pagination, recently played
-│   ├── Player/                   # Playback controls, timeline, repeat, auto-advance
-│   ├── Album/                    # Album track listing
-│   └── MoreOptions/              # Song context bottom sheet
+│   ├── Splash/
+│   ├── Songs/
+│   ├── Player/
+│   ├── Album/
+│   └── MoreOptions/
 ├── Components/
-│   ├── GlassSearchBar.swift      # Liquid Glass search field
-│   ├── CachedAsyncImage.swift    # Two-tier image cache (memory + disk)
-│   └── MoreOptionsSheet.swift    # Compact bottom sheet
+│   ├── GlassSearchBar.swift
+│   ├── CachedAsyncImage.swift
+│   └── MoreOptionsSheet.swift
 ├── Services/
-│   ├── NetworkServiceProtocol    # Abstraction for API calls
-│   ├── ITunesNetworkService      # Concrete URLSession implementation
-│   ├── CacheServiceProtocol      # Abstraction for persistence
-│   ├── SwiftDataCacheService     # SwiftData @ModelActor implementation
-│   ├── AudioServiceProtocol      # Abstraction for playback
-│   └── AVPlayerAudioService      # AVPlayer implementation
+│   ├── ITunesNetworkService.swift
+│   ├── SwiftDataCacheService.swift
+│   ├── AVPlayerAudioService.swift
+│   └── CachedSong.swift
 └── Shared/
-    ├── SearchResponse.swift      # API response models (Codable, Sendable)
-    ├── DisplayItems.swift        # View-layer display models
-    ├── CachedSong.swift          # SwiftData @Model
-    ├── ScreenState.swift         # Generic state enum
-    └── NetworkError.swift        # Typed error enum
+    ├── SearchResponse.swift
+    ├── DisplayItems.swift
+    ├── ScreenState.swift
+    └── NetworkError.swift
 
 itunes_api_pocTests/
 ├── Mocks/
-│   ├── MockNetworkService.swift
-│   ├── MockCacheService.swift
-│   ├── MockAudioService.swift
-│   └── TestData.swift
-├── SongsViewModelTests.swift
-├── PlayerViewModelTests.swift
-├── AlbumViewModelTests.swift
-└── NetworkServiceTests.swift
+└── *ViewModelTests.swift, NetworkServiceTests.swift
 ```
 
-## Key Features
+## Future Work
 
-- Song search with iTunes API and infinite scroll pagination
-- Offline-first: cached results and recently played songs via SwiftData
-- Song preview playback with play/pause, seek, skip forward/backward
-- Repeat mode and auto-advance (album and recently played playlists)
-- Album view with track listing
-- High-resolution album artwork (600x600)
-- Two-tier image caching (memory + disk)
-- Custom Liquid Glass search bar (iOS 26)
-- Pull-to-refresh
-- Error/empty/loading state handling via `ScreenState<T>` enum
-- Accessibility labels on all interactive elements
-
-## Future Implementations
-
-### Now Playing Bar
-
-A persistent mini-player bar displayed at the bottom of the app when a song is playing. When the user dismisses the full player view, playback would continue in the background and the Now Playing bar would remain visible across all screens.
-
-**How it would work:**
-- A compact bar (artwork thumbnail, song title, artist, play/pause button) anchored to the bottom edge of the app, above the safe area
-- Tapping the bar would re-open the full-screen player modal
-- The `PlayerViewModel` would be retained at the app level so playback state persists across navigation
-- The bar would animate in/out as playback starts and stops
-- It would overlay on top of all screens (Songs, Album, etc.) using a `ZStack` in `AppFlow`
-
-**UX benefits:**
-- Users can browse and search while music continues playing
-- Quick access to playback controls without opening the full player
-- Familiar pattern from Apple Music, Spotify, and other music apps
-- Reduces friction when switching between discovery and listening
+**Now Playing Bar**: A persistent mini-player at the bottom of the app that keeps playback alive across navigation. The `PlayerViewModel` would be retained at the app level, and tapping the bar would re-open the full player. Familiar pattern from Apple Music and Spotify — reduces friction between browsing and listening.
